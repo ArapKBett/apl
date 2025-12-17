@@ -1,0 +1,2 @@
+cargo:rerun-if-changed=protobuf/cerberus.proto
+cargo:rerun-if-changed=protobuf/

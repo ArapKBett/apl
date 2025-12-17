@@ -1,0 +1,236 @@
+syntax = "proto3";
+
+package cerberus;
+
+service CerberusService {
+  // Hardware ID Management
+  rpc GenerateHardwareIDs (HardwareRequest) returns (HardwareResponse);
+  rpc ValidateHardwareID (ValidationRequest) returns (ValidationResponse);
+  
+  // Secure Enclave Operations
+  rpc CreateSecureEnclave (EnclaveRequest) returns (EnclaveResponse);
+  rpc GenerateAttestation (AttestationRequest) returns (AttestationResponse);
+  rpc SignData (SignRequest) returns (SignResponse);
+  
+  // APNS Management
+  rpc RegisterAPNSDevice (APNSRegistration) returns (APNSRegistrationResponse);
+  rpc GetPending2FACodes (DeviceQuery) returns (stream TwoFactorCode);
+  rpc SendAPNSNotification (APNSNotification) returns (APNSResult);
+  
+  // Device Attestation
+  rpc PerformDeviceAttestation (DeviceAttestationRequest) returns (DeviceAttestationResponse);
+  rpc ValidateAttestation (AttestationValidationRequest) returns (AttestationValidationResponse);
+  
+  // Health & Metrics
+  rpc GetHealth (HealthRequest) returns (HealthResponse);
+  rpc GetMetrics (MetricsRequest) returns (MetricsResponse);
+}
+
+// Missing Types for Hardware Validation
+message ValidationRequest {
+  string hardware_id = 1;
+  HardwareResponse details = 2;
+  bytes signature = 3;
+}
+
+message ValidationResponse {
+  bool is_valid = 1;
+  string error_message = 2;
+  ValidationResult result = 3;
+}
+
+// Hardware Types
+message HardwareRequest {
+  string model = 1;
+  string chip_type = 2;
+  uint32 year = 3;
+  uint32 week = 4;
+  string region = 5;
+  optional uint32 custom_ecid = 6;
+}
+
+message HardwareResponse {
+  string mlb = 1;
+  string rom = 2;
+  string board_id = 3;
+  string model = 4;
+  string serial = 5;
+  string smc_serial = 6;
+  uint64 ecid = 7;
+  string aneuuid = 8;
+  string die_id = 9;
+  string provisioning_uid = 10;
+  uint32 chip_id = 11;
+  bytes smbios_data = 12;
+}
+
+// Secure Enclave Types
+message EnclaveRequest {
+  enum EnclaveType {
+    T2 = 0;
+    APPLE_SILICON = 1;
+  }
+  EnclaveType type = 1;
+  bytes seed = 2;
+  optional string key_id = 3;
+}
+
+message EnclaveResponse {
+  string enclave_id = 1;
+  bytes public_key = 2;
+  bytes certificate = 3;
+}
+
+message AttestationRequest {
+  bytes nonce = 1;
+  HardwareResponse hardware = 2;
+  string attestation_type = 3;
+}
+
+message AttestationResponse {
+  bytes attestation_blob = 1;
+  repeated bytes certificate_chain = 2;
+  bytes signature = 3;
+  uint64 timestamp = 4;
+  uint64 validity_duration = 5;
+}
+
+message SignRequest {
+  string enclave_id = 1;
+  bytes data = 2;
+  string key_id = 3;
+}
+
+message SignResponse {
+  bytes signature = 1;
+  bytes signed_data = 2;
+}
+
+// APNS Types
+message APNSRegistration {
+  string device_token = 1;
+  string bundle_id = 2;
+  string team_id = 3;
+  string key_id = 4;
+  HardwareResponse hardware = 5;
+  string apns_environment = 6; // "production" or "sandbox"
+}
+
+message APNSRegistrationResponse {
+  bool success = 1;
+  string apns_id = 2;
+  string error = 3;
+}
+
+message DeviceQuery {
+  string device_token = 1;
+  optional uint32 timeout_seconds = 2;
+  optional uint32 max_codes = 3;
+}
+
+message TwoFactorCode {
+  string code = 1;
+  uint64 received_at = 2;
+  string source = 3;
+  string account = 4;
+  bytes raw_notification = 5;
+}
+
+message APNSNotification {
+  string device_token = 1;
+  bytes payload = 2;
+  optional uint64 expiration = 3;
+  optional string collapse_id = 4;
+  uint32 priority = 5;
+}
+
+message APNSResult {
+  bool success = 1;
+  string message_id = 2;
+  string error = 3;
+  uint64 timestamp = 4;
+}
+
+// Device Attestation Types
+message DeviceAttestationRequest {
+  bytes server_nonce = 1;
+  HardwareResponse hardware = 2;
+  string server_url = 3;
+  string attestation_type = 4;
+}
+
+message DeviceAttestationResponse {
+  bytes attestation_proof = 1;
+  ValidationResult validation = 2;
+  uint64 trust_score = 3;
+  repeated bytes certificates = 4;
+}
+
+message AttestationValidationRequest {
+  bytes attestation = 1;
+  repeated bytes certificates = 2;
+  bytes signature = 3;
+  bytes expected_nonce = 4;
+}
+
+message AttestationValidationResponse {
+  bool valid = 1;
+  string reason = 2;
+  uint64 trust_score = 3;
+  ValidationDetails details = 4;
+}
+
+message ValidationResult {
+  bool certificate_chain_valid = 1;
+  bool signature_valid = 2;
+  bool nonce_matches = 3;
+  bool timestamp_valid = 4;
+  bool hardware_valid = 5;
+  double trust_score = 6;
+}
+
+message ValidationDetails {
+  repeated string valid_certificates = 1;
+  string signature_algorithm = 2;
+  uint64 timestamp = 3;
+  uint64 validity_end = 4;
+  string hardware_model = 5;
+  string chip_type = 6;
+}
+
+// Health & Metrics
+message HealthRequest {}
+
+message HealthResponse {
+  enum Status {
+    UNKNOWN = 0;
+    HEALTHY = 1;
+    DEGRADED = 2;
+    UNHEALTHY = 3;
+  }
+  Status status = 1;
+  string message = 2;
+  map<string, string> components = 3;
+  uint64 uptime_seconds = 4;
+}
+
+message MetricsRequest {
+  optional string component = 1;
+  optional uint32 duration_seconds = 2;
+}
+
+message MetricsResponse {
+  map<string, double> counters = 1;
+  map<string, double> gauges = 2;
+  map<string, Histogram> histograms = 3;
+  uint64 timestamp = 4;
+}
+
+message Histogram {
+  double min = 1;
+  double max = 2;
+  double mean = 3;
+  double stddev = 4;
+  map<string, uint64> percentiles = 5;
+  uint64 count = 6;
+}

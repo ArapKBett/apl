@@ -1,0 +1,77 @@
+[package]
+name = "cerberus-core"
+version = "1.0.0"
+edition = "2021"
+license = "Commercial"
+authors = ["Apple Security Research"]
+description = "Apple Hardware Emulation Core"
+
+[features]
+metrics = []
+production = ["hsm", "metrics"]
+hsm = ["yubihsm", "pkcs11"]
+apple_silicon = []
+t2 = []
+yubihsm = ["dep:yubihsm"]
+
+[dependencies]
+tokio = { version = "1.35", features = ["full"] }
+tonic = { version = "0.11", features = ["tls"] }
+prost = "0.12"
+prost-types = "0.12"
+openssl = { version = "0.10", features = ["vendored"] }
+ring = "0.17"
+rustls = { version = "0.22", features = ["ring"] }
+webpki = "0.22"
+webpki-roots = "0.26"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.6", features = ["v4", "serde"] }
+rand = "0.8"
+hex = "0.4"
+base64 = "0.21"
+aes-gcm = { version = "0.10", features = ["aes", "stream"] }
+hmac = "0.12"
+sha2 = "0.10"
+pbkdf2 = "0.12"
+rsa = { version = "0.9", features = ["serde"] }
+ed25519-dalek = { version = "2.0", features = ["serde"] }
+x509-parser = "0.15"
+asn1-rs = "0.5"
+lru = "0.12"
+dashmap = "5.5"
+prometheus = { version = "0.13", features = ["process"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+thiserror = "1.0"
+anyhow = "1.0"
+config = "0.13"
+serde_yaml = "0.9"
+sys-info = "0.9"
+
+# Hardware Security Module support
+yubihsm = { version = "0.40", optional = true, features = ["http"] }
+pkcs11 = { version = "0.5", optional = true }
+reqwest = "0.12.26"
+plist = "1.8.0"
+jsonwebtoken = { version = "10.2.0", features = ["rust_crypto", "use_pem"] }
+regex = "1.12.2"
+async-trait = "0.1.89"
+lazy_static = "1.5.0"
+tokio-stream = { version = "0.1.17", features = ["net"] }
+
+# Apple-specific dependencies
+# apple-data-protection = { git = "https://github.com/apple-oss-distributions/DataProtection", branch = "main" }
+# apple-cryptex = { git = "https://github.com/apple-oss-distributions/Cryptex", branch = "main" }
+
+[build-dependencies]
+prost-build = "0.12"
+tonic-build = "0.11"
+
+[dev-dependencies]
+criterion = "0.5"
+test-case = "3.3"
+mockall = "0.12"
+sys-info = "0.9"
+serde_yaml = "0.9"
